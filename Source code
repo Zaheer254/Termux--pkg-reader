@@ -1,0 +1,34 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# read-pkg-list — Termux package backup tool (script-safe)
+
+DOWNLOAD_DIR="/storage/emulated/0/Download"
+mkdir -p "$DOWNLOAD_DIR"
+
+TIMESTAMP="$(date '+%Y-%m-%d_%H-%M-%S')"
+OUTPUT="$DOWNLOAD_DIR/termux_pkg_backup_$TIMESTAMP.txt"
+
+DEVICE="$(getprop ro.product.model 2>/dev/null)"
+ANDROID_VER="$(getprop ro.build.version.release 2>/dev/null)"
+ARCH="$(uname -m)"
+
+# Use dpkg-query (script-safe, no warnings)
+PKG_LIST="$(dpkg-query -W -f='${Package} ${Version}\n')"
+PKG_COUNT="$(echo "$PKG_LIST" | wc -l)"
+
+{
+echo "Termux Package Backup"
+echo "Created on : $(date '+%Y-%m-%d %H:%M:%S')"
+echo "Device     : ${DEVICE:-Unknown} (Android ${ANDROID_VER:-Unknown})"
+echo "Arch       : $ARCH"
+echo "Total PKGs : $PKG_COUNT"
+echo "----------------------------------------"
+
+i=1
+echo "$PKG_LIST" | while read -r NAME VERSION; do
+  printf "%d. %-20s | %s\n" "$i" "$NAME" "$VERSION"
+  i=$((i+1))
+done
+} > "$OUTPUT"
+
+echo "✔ Package list saved to:"
+echo "$OUTPUT"
